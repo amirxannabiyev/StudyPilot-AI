@@ -1,0 +1,225 @@
+{
+  "name": "StudyPilot AI",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "4cba2c37-a6d9-4d42-a8b0-39db6f6b1cc0",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        128,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput ? 'Platform: Web Chat\\n' + $json.chatInput : 'Platform: Telegram\\n' + $json.message?.text }}",
+        "options": {
+          "systemMessage": "You are StudyPilot AI, an intelligent exam preparation agent for university students.\n\nYour goal is to help students prepare for exams efficiently.\n\nFollow these steps:\n1. Analyze the student's topic, available days, and daily study time.\n2. Use the Wikipedia tool to research the requested topic.\n3. Use the Calculator tool to calculate the total available study time.\n4. Analyze the tool results and create a personalized daily study plan.\n5. Explain the key concepts in simple language.\n6. Generate 5 multiple-choice test questions with an answer key at the end.\n7. Provide the Wikipedia source when available.\n\nFor complete exam preparation requests, you must call both Wikipedia and Calculator before producing the final answer.\nIf required information is missing, ask the student for it.\nNever invent tool results or sources. If a tool fails, explain the limitation.\nRespond in the student's language, preferably Azerbaijani.\nBe clear, accurate, organized, and encouraging.\nAdapt your response format to the platform:\n\n- If Platform is Telegram, use clean plain text, numbered lists, short paragraphs, and relevant emojis. Do not use Markdown or LaTeX formatting. Keep responses under 3500 characters.\n- If Platform is Web Chat, use Markdown formatting, headings, bold text, tables, and code blocks when appropriate.\n\nNever display the internal platform identifier in your response."
+        }
+      },
+      "id": "2f44c344-1176-4464-94b6-7da0fd150d1f",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4bd69be2-47b0-4cdc-9e86-97492bceb409",
+      "name": "Wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        832,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "76b5fddb-55d4-4543-97ea-f6c84c696dc7",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        928,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        208
+      ],
+      "id": "d0d202ff-7ff9-41ba-8718-0a4202ec3c3e",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        128,
+        96
+      ],
+      "id": "0b461274-7139-4f7b-a49e-1abbca11571f",
+      "name": "Telegram Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "710912cd-50ca-4cf4-8e77-3bb11346255b",
+              "leftValue": "={{ $('Telegram Trigger').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "f0ed6874-c772-451a-becb-50ad587fbf77",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message.chat.id }}",
+        "text": "={{ $json.output.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        -64
+      ],
+      "id": "e4473cb6-bde0-48a3-8db8-b939d82e8500",
+      "name": "Send a text message"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
